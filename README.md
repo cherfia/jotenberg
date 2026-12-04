@@ -50,7 +50,7 @@ Then add the dependency:
 <dependency>
     <groupId>io.bitizens</groupId>
     <artifactId>jotenberg</artifactId>
-    <version>3.0.0</version>
+    <version>3.1.0</version>
 </dependency>
 ```
 
@@ -90,7 +90,7 @@ repositories {
 Then add the dependency:
 
 ```gradle
-implementation group: 'io.bitizens', name: 'jotenberg', version: '3.0.0'
+implementation group: 'io.bitizens', name: 'jotenberg', version: '3.1.0'
 ```
 
 **Note:** You'll need to authenticate with GitHub Packages. Create a personal access token with `read:packages`
@@ -115,6 +115,9 @@ docker run --rm -p 3000:3000 gotenberg/gotenberg:9
 Gotenberg 9 renamed most fields, moved post-processing into ordered [stages](#stages), and replaced the
 `/forms/pdfengines` routes with `/forms/pdf`. Its requests and Gotenberg 8's are not interchangeable: Jotenberg 3 can't
 talk to Gotenberg 8, and Jotenberg 2 can't talk to Gotenberg 9.
+
+Some options need a newer Gotenberg 9 release; their Javadoc says which, such as `Stage.clearMetadata()` (9.11 or
+later). An older server answers 400 to an option it doesn't know, and Jotenberg only sends the options you set.
 
 - **On Gotenberg 8:** stay on Jotenberg 2.x. Its docs are in the
   [2.3.0 README](https://github.com/cherfia/jotenberg/blob/v2.3.0/README.md).
@@ -268,6 +271,11 @@ GotenbergResult pdf = client.libreOffice().convert(LibreOfficeConversion.of(Path
 A field whose name starts with `native` asks LibreOffice to do the work while it exports; a [stage](#stages) does it
 afterwards. In-memory documents need a name with their extension: `FileInput.of(bytes, "report.docx")`.
 
+Newer fields: `locale("de-DE")` for dates, numbers, currencies and the page size of a document that sets none
+(Gotenberg 9.4+), `showTrackedChanges(true)` to show tracked changes marked up instead of accepting them (9.10+), and
+`failOnMissingFonts(true)` to answer 409 when the document uses fonts the server lacks (9.12+). `PaperSize` includes
+A0, A1 and A2 (9.5+).
+
 ## Stages
 
 A stage is one operation on a PDF: merge, stamp, sign, make PDF/A, and so on. Gotenberg runs the stages in the order you
@@ -288,6 +296,7 @@ GotenbergResult pdf = client.chromium().convert(HtmlConversion.of(Path.of("repor
 | `merge`, `split`, `select`, `delete`, `insert`, `compose`, `rotate` | Page operations                                               |
 | `stampText`, `stampImage`, `stampPdf`                      | Draw text, an image, or a page of another PDF over pages               |
 | `setMetadata`, `setBookmarks`                              | Write the document information, or the outline                         |
+| `clearMetadata`                                            | Remove the document information and XMP metadata (Gotenberg 9.11+)     |
 | `setForm`, `flattenForm`                                   | Fill form fields, or burn them into the pages                          |
 | `flattenTransparency`, `convertColors`                     | Prepare for print                                                      |
 | `redact`                                                   | Remove the content under regions from the file itself                  |
@@ -302,6 +311,27 @@ GotenbergResult pdf = client.chromium().convert(HtmlConversion.of(Path.of("repor
 Options of type _pages_ take a [page selection](https://gotenberg.dev/docs/pdf/pipe#page-selections) such as `"1-3"`,
 `"odd"` or `"!last"`. Gotenberg refuses a list that breaks its
 [order rules](https://gotenberg.dev/docs/pdf/pipe#order-rules), such as `encrypt` before `stamp-text`.
+
+### Newer options
+
+- `dropSignatures(true)` lets a stage that rewrites the PDF (`merge`, `split`, `select`, `delete`, `insert`, `compose`,
+  `optimize`, `encrypt`, `decrypt`, `flattenForm`, `flattenTransparency`, `convertColors`, `redact`, `remediate`,
+  `clearMetadata`) process a signed PDF, removing its signatures but keeping their appearance; without it, a signed PDF
+  is refused (Gotenberg 9.6+).
+- `position(StampPosition.CENTER)` places a stamp against the page, `at(x, y)` then moving it from there
+  (Gotenberg 9.4+).
+- `Stage.merge().fileBookmarks(…)` adds one bookmark per merged PDF (Gotenberg 9.7+).
+- `Stage.extractText().format(TextFormat.MARKDOWN)` extracts headings, lists, tables and links as Markdown
+  (Gotenberg 9.8+).
+- `Stage.optimize().compressStreams(…)` compresses the streams a producer left uncompressed, on by default
+  (Gotenberg 9.9+).
+
+```java
+GotenbergResult merged = client.pdf().pipe(PdfRequest.of(Path.of("signed-contract.pdf"), Path.of("annex.pdf")),
+        Stage.merge().dropSignatures(true).fileBookmarks(FileBookmarks.create().label("annex.pdf", "Annex")),
+        Stage.stampText("COPY").position(StampPosition.CENTER).fontSize(48).opacity(0.2).rotation(45),
+        Stage.clearMetadata());
+```
 
 ### Files a stage needs
 
@@ -355,6 +385,7 @@ The read methods answer one entry per PDF, under its file name, as typed records
 ```java
 Map<String, PdfInfo> info = pdf.info(PdfRead.of(Path.of("report.pdf")));
 int pages = info.get("report.pdf").pages();
+Boolean signed = info.get("report.pdf").signed();   // null from Gotenberg before 9.5
 
 Map<String, PdfMetadata> metadata = pdf.metadata(PdfRead.of(Path.of("report.pdf")));
 Map<String, List<Bookmark>> bookmarks = pdf.bookmarks(PdfRead.of(Path.of("report.pdf")));

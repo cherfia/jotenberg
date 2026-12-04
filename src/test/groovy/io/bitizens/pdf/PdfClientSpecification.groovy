@@ -141,7 +141,7 @@ class PdfClientSpecification extends Specification {
 
     def "should read info, keyed by file name"() {
         given:
-        stub.answer(200, '{"report.pdf":{"pages":3,"version":"1.7","encrypted":true,"tagged":false,"linearized":false,"formFields":true}}')
+        stub.answer(200, '{"report.pdf":{"pages":3,"version":"1.7","encrypted":true,"tagged":false,"linearized":false,"formFields":true,"signed":true}}')
 
         when:
         def info = pdf.info(PdfRead.of(report).password('open').trace('t'))
@@ -150,7 +150,47 @@ class PdfClientSpecification extends Specification {
         stub.last.path == '/forms/pdf/info'
         stub.last.fields() == [password: 'open']
         stub.last.header('Gotenberg-Trace') == 't'
-        info == ['report.pdf': new PdfInfo(3, '1.7', true, false, false, true)]
+        info == ['report.pdf': new PdfInfo(3, '1.7', true, false, false, true, true)]
+    }
+
+    def "should leave signed null when the server doesn't answer it"() {
+        given:
+        stub.answer(200, '{"report.pdf":{"pages":1,"version":"1.7","encrypted":false,"tagged":false,"linearized":false,"formFields":false}}')
+
+        expect:
+        pdf.info(PdfRead.of(report))['report.pdf'].signed() == null
+        pdf.info(PdfRead.of(report))['report.pdf'] == new PdfInfo(1, '1.7', false, false, false, false)
+    }
+
+    def "should send merge's file bookmarks and dropSignatures"() {
+        when:
+        pdf.merge(PdfRequest.of(report), Stage.merge().dropSignatures(true)
+                .fileBookmarks(FileBookmarks.create().label('annex.pdf', 'Annex').labelFrom(BookmarkLabel.TITLE, BookmarkLabel.FILENAME)))
+
+        then:
+        stub.last.path == '/forms/pdf/merge'
+        stub.last.fields().dropSignatures == 'true'
+        new org.json.JSONObject(stub.last.fields().fileBookmarks).similar(new org.json.JSONObject([
+                label : ['title', 'filename'],
+                labels: ['annex.pdf': 'Annex']]))
+    }
+
+    def "should send the options added up to Gotenberg 9.12 on their own routes"() {
+        when:
+        call(pdf, PdfRequest.of(report))
+
+        then:
+        stub.last.path == "/forms/pdf/${route}"
+        stub.last.fields() == fields
+
+        where:
+        route                  | fields                                                    | call
+        'clear-metadata'       | [dropSignatures: 'true']                                  | { PdfClient c, PdfRequest r -> c.clearMetadata(r, Stage.clearMetadata().dropSignatures(true)) }
+        'flatten-form'         | [dropSignatures: 'true']                                  | { c, r -> c.flattenForm(r, Stage.flattenForm().dropSignatures(true)) }
+        'flatten-transparency' | [dropSignatures: 'false']                                 | { c, r -> c.flattenTransparency(r, Stage.flattenTransparency().dropSignatures(false)) }
+        'stamp-text'           | [text: 'COPY', position: 'center', x: '0.0', y: '20.0']   | { c, r -> c.stampText(r, Stage.stampText('COPY').position(StampPosition.CENTER).at(0, 20)) }
+        'extract-text'         | [format: 'markdown']                                      | { c, r -> c.extractText(r, Stage.extractText().format(TextFormat.MARKDOWN)) }
+        'optimize'             | [compressStreams: 'false']                                | { c, r -> c.optimize(r, Stage.optimize().compressStreams(false)) }
     }
 
     def "should read metadata, bookmarks and attachments"() {

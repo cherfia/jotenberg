@@ -96,6 +96,21 @@ class StageSpecification extends Specification {
         Stage.sign(StageFile.named('cert.p12'))                 || 'sign'
         Stage.timestamp('https://tsa.example.com')              || 'timestamp'
         Stage.render()                                          || 'render'
+        Stage.clearMetadata()                                   || 'clear-metadata'
+    }
+
+    def "should give the rewriting stages dropSignatures, and stamps a position"() {
+        when:
+        def json = stagesJson([
+                Stage.merge().dropSignatures(true),
+                Stage.select('1').dropSignatures(true),
+                Stage.remediate(ConformanceProfile.PDF_A_2B).dropSignatures(true),
+                Stage.stampImage(StageFile.named('logo.png')).position(StampPosition.BOTTOM_RIGHT).at(-10, 10)
+        ])
+
+        then:
+        (0..2).every { json.getJSONObject(it).getBoolean('dropSignatures') }
+        json.getJSONObject(3).similar(new JSONObject([op: 'stamp-image', image: 'logo.png', position: 'bottom-right', x: -10.0, y: 10.0]))
     }
 
     def "should serialize nested options"() {

@@ -144,6 +144,11 @@ public abstract class Stage {
         return new SetMetadata();
     }
 
+    /** @return A stage that removes the document information and the XMP metadata. Needs Gotenberg 9.11 or later. */
+    public static ClearMetadata clearMetadata() {
+        return new ClearMetadata();
+    }
+
     /** @param bookmarks The new outline. @return A stage that replaces the bookmarks. */
     public static SetBookmarks setBookmarks(Bookmark... bookmarks) {
         return new SetBookmarks(List.of(bookmarks));
@@ -245,13 +250,40 @@ public abstract class Stage {
 
     // ---------------------------------------------------------------- stages
 
-    public static final class Merge extends Stage {
-        Merge() {
-            super("merge");
+    /**
+     * The option of the stages that rewrite the PDF whole, which drops signatures: without it, a signed PDF is
+     * refused.
+     */
+    public abstract static class Rewrite<T extends Rewrite<T>> extends Stage {
+        Rewrite(String op) {
+            super(op);
+        }
+
+        /**
+         * @param drop Removes the signatures of a signed PDF, and keeps their visible appearance on the page. Needs
+         *             Gotenberg 9.6 or later.
+         * @return This stage.
+         */
+        @SuppressWarnings("unchecked")
+        public T dropSignatures(boolean drop) {
+            put("dropSignatures", drop);
+            return (T) this;
         }
     }
 
-    public static final class Split extends Stage {
+    public static final class Merge extends Rewrite<Merge> {
+        Merge() {
+            super("merge");
+        }
+
+        /** @param bookmarks One bookmark per merged PDF. Needs Gotenberg 9.7 or later. @return This stage. */
+        public Merge fileBookmarks(FileBookmarks bookmarks) {
+            put("fileBookmarks", bookmarks.toJson());
+            return this;
+        }
+    }
+
+    public static final class Split extends Rewrite<Split> {
         Split() {
             super("split");
         }
@@ -276,21 +308,21 @@ public abstract class Stage {
         }
     }
 
-    public static final class Select extends Stage {
+    public static final class Select extends Rewrite<Select> {
         Select(String pages) {
             super("select");
             put("pages", pages);
         }
     }
 
-    public static final class Delete extends Stage {
+    public static final class Delete extends Rewrite<Delete> {
         Delete(String pages) {
             super("delete");
             put("pages", pages);
         }
     }
 
-    public static final class Insert extends Stage {
+    public static final class Insert extends Rewrite<Insert> {
         Insert(StageFile source) {
             super("insert");
             putFile("source", source);
@@ -309,7 +341,7 @@ public abstract class Stage {
         }
     }
 
-    public static final class Compose extends Stage {
+    public static final class Compose extends Rewrite<Compose> {
         Compose(ComposePlacement[] placements) {
             super("compose");
             JSONArray array = new JSONArray();
@@ -389,6 +421,16 @@ public abstract class Stage {
         public T at(double x, double y) {
             put("x", x);
             put("y", y);
+            return self();
+        }
+
+        /**
+         * @param position Places the stamp against the page; {@link #at} then moves it right and up from there. Needs
+         *                 Gotenberg 9.4 or later.
+         * @return This stage.
+         */
+        public T position(StampPosition position) {
+            put("position", position.value());
             return self();
         }
 
@@ -521,6 +563,12 @@ public abstract class Stage {
         }
     }
 
+    public static final class ClearMetadata extends Rewrite<ClearMetadata> {
+        ClearMetadata() {
+            super("clear-metadata");
+        }
+    }
+
     public static final class SetBookmarks extends Stage {
         SetBookmarks(List<Bookmark> bookmarks) {
             super("set-bookmarks");
@@ -556,26 +604,26 @@ public abstract class Stage {
         }
     }
 
-    public static final class FlattenForm extends Stage {
+    public static final class FlattenForm extends Rewrite<FlattenForm> {
         FlattenForm() {
             super("flatten-form");
         }
     }
 
-    public static final class FlattenTransparency extends Stage {
+    public static final class FlattenTransparency extends Rewrite<FlattenTransparency> {
         FlattenTransparency() {
             super("flatten-transparency");
         }
     }
 
-    public static final class ConvertColors extends Stage {
+    public static final class ConvertColors extends Rewrite<ConvertColors> {
         ConvertColors(ColorTarget target) {
             super("convert-colors");
             put("target", target.value());
         }
     }
 
-    public static final class Redact extends Stage {
+    public static final class Redact extends Rewrite<Redact> {
         Redact(RedactRegion[] regions) {
             super("redact");
             if (regions.length == 0) {
@@ -644,6 +692,12 @@ public abstract class Stage {
             super("extract-text");
         }
 
+        /** @param format Text by default; Markdown keeps headings, lists, tables and links. Needs Gotenberg 9.8 or later. @return This stage. */
+        public ExtractText format(TextFormat format) {
+            put("format", format.value());
+            return this;
+        }
+
         /** @param pages The pages to read, in the order given; all by default. @return This stage. */
         public ExtractText pages(String pages) {
             put("pages", pages);
@@ -669,7 +723,7 @@ public abstract class Stage {
         }
     }
 
-    public static final class Optimize extends Stage {
+    public static final class Optimize extends Rewrite<Optimize> {
         Optimize() {
             super("optimize");
         }
@@ -677,6 +731,12 @@ public abstract class Stage {
         /** @param enabled Packs objects into compressed object streams; on by default. @return This stage. */
         public Optimize objectStreams(boolean enabled) {
             put("objectStreams", enabled);
+            return this;
+        }
+
+        /** @param enabled Compresses the streams left uncompressed; on by default. Needs Gotenberg 9.9 or later. @return This stage. */
+        public Optimize compressStreams(boolean enabled) {
+            put("compressStreams", enabled);
             return this;
         }
 
@@ -699,7 +759,7 @@ public abstract class Stage {
         }
     }
 
-    public static final class Encrypt extends Stage {
+    public static final class Encrypt extends Rewrite<Encrypt> {
         Encrypt() {
             super("encrypt");
         }
@@ -736,7 +796,7 @@ public abstract class Stage {
         }
     }
 
-    public static final class Decrypt extends Stage {
+    public static final class Decrypt extends Rewrite<Decrypt> {
         Decrypt() {
             super("decrypt");
         }
@@ -748,7 +808,7 @@ public abstract class Stage {
         }
     }
 
-    public static final class Remediate extends Stage {
+    public static final class Remediate extends Rewrite<Remediate> {
         Remediate(ConformanceProfile profile, ConformanceProfile accessible) {
             super("remediate");
             if (accessible == null) {

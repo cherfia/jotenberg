@@ -121,6 +121,15 @@ class LibreOfficeClientSpecification extends Specification {
         ]
     }
 
+    def "should send the fields added up to Gotenberg 9.12"() {
+        when:
+        libreOffice.convert(LibreOfficeConversion.of(file('report.docx'))
+                .locale('de-DE').showTrackedChanges(true).failOnMissingFonts(true).paperSize(PaperSize.A2))
+
+        then:
+        stub.last.fields() == [locale: 'de-DE', showTrackedChanges: 'true', failOnMissingFonts: 'true', paperSize: 'A2']
+    }
+
     def "should keep one native watermark text"() {
         when:
         libreOffice.convert(LibreOfficeConversion.of(file('report.docx')).nativeWatermarkText('DRAFT').nativeTiledWatermarkText('COPY'))

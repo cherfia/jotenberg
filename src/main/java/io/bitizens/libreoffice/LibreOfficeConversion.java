@@ -98,6 +98,25 @@ public final class LibreOfficeConversion extends DeliveredRequest<LibreOfficeCon
         return set("paperHeight", height == null ? null : Lengths.check("paperHeight", height));
     }
 
+    /**
+     * @param locale A BCP 47 tag, such as {@code de-DE}, for dates, numbers, currencies and the page size of a document
+     *               that sets none. Needs Gotenberg 9.4 or later.
+     * @return This conversion.
+     */
+    public LibreOfficeConversion locale(String locale) {
+        return set("locale", locale);
+    }
+
+    /** @param show Shows tracked changes marked up instead of accepting them. Needs Gotenberg 9.10 or later. @return This conversion. */
+    public LibreOfficeConversion showTrackedChanges(boolean show) {
+        return set("showTrackedChanges", show);
+    }
+
+    /** @param fail Answers 409 when the document uses fonts the server lacks. Needs Gotenberg 9.12 or later. @return This conversion. */
+    public LibreOfficeConversion failOnMissingFonts(boolean fail) {
+        return set("failOnMissingFonts", fail);
+    }
+
     /** @param landscape Turns the pages sideways. @return This conversion. */
     public LibreOfficeConversion landscape(boolean landscape) {
         return set("landscape", landscape);
