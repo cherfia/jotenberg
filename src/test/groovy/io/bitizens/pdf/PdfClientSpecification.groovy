@@ -159,6 +159,7 @@ class PdfClientSpecification extends Specification {
 
         expect:
         pdf.info(PdfRead.of(report))['report.pdf'].signed() == null
+        pdf.info(PdfRead.of(report))['report.pdf'] == new PdfInfo(1, '1.7', false, false, false, false)
     }
 
     def "should send merge's file bookmarks and dropSignatures"() {
