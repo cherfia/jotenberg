@@ -82,6 +82,11 @@ public final class PdfClient {
         return run(request, Stage.merge());
     }
 
+    /** Appends the PDFs into one, with options such as file bookmarks or dropping signatures. */
+    public GotenbergResult merge(PdfRequest request, Stage.Merge merge) {
+        return run(request, merge);
+    }
+
     /** Cuts each PDF into several: a ZIP of the parts, or the one part as a PDF. */
     public GotenbergResult split(PdfRequest request, Stage.Split split) {
         return run(request, split);
@@ -132,6 +137,11 @@ public final class PdfClient {
         return run(request, metadata);
     }
 
+    /** Removes the document information and the XMP metadata. Needs Gotenberg 9.11 or later. */
+    public GotenbergResult clearMetadata(PdfRequest request, Stage.ClearMetadata clear) {
+        return run(request, clear);
+    }
+
     /** Replaces the bookmarks. */
     public GotenbergResult setBookmarks(PdfRequest request, Stage.SetBookmarks bookmarks) {
         return run(request, bookmarks);
@@ -147,9 +157,19 @@ public final class PdfClient {
         return run(request, Stage.flattenForm());
     }
 
+    /** Burns the form fields into the pages, with options such as dropping signatures. */
+    public GotenbergResult flattenForm(PdfRequest request, Stage.FlattenForm flatten) {
+        return run(request, flatten);
+    }
+
     /** Replaces transparent content with opaque content. */
     public GotenbergResult flattenTransparency(PdfRequest request) {
         return run(request, Stage.flattenTransparency());
+    }
+
+    /** Replaces transparent content with opaque content, with options such as dropping signatures. */
+    public GotenbergResult flattenTransparency(PdfRequest request, Stage.FlattenTransparency flatten) {
+        return run(request, flatten);
     }
 
     /** Converts every color to one color space. */

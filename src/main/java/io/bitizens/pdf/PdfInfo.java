@@ -11,9 +11,10 @@ import org.json.JSONObject;
  * @param tagged     Whether it carries a structure for screen readers.
  * @param linearized Whether it's built for fast web view.
  * @param formFields Whether it holds form fields.
+ * @param signed     Whether it carries a digital signature, unchecked; {@code null} from Gotenberg before 9.5.
  */
 public record PdfInfo(int pages, String version, boolean encrypted, boolean tagged, boolean linearized,
-                      boolean formFields) {
+                      boolean formFields, Boolean signed) {
     static PdfInfo fromJson(JSONObject json) {
         return new PdfInfo(
                 json.getInt("pages"),
@@ -21,6 +22,7 @@ public record PdfInfo(int pages, String version, boolean encrypted, boolean tagg
                 json.getBoolean("encrypted"),
                 json.getBoolean("tagged"),
                 json.getBoolean("linearized"),
-                json.getBoolean("formFields"));
+                json.getBoolean("formFields"),
+                json.has("signed") ? json.getBoolean("signed") : null);
     }
 }
