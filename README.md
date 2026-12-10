@@ -50,7 +50,7 @@ Then add the dependency:
 <dependency>
     <groupId>io.bitizens</groupId>
     <artifactId>jotenberg</artifactId>
-    <version>3.1.0</version>
+    <version>3.2.0</version>
 </dependency>
 ```
 
@@ -90,7 +90,7 @@ repositories {
 Then add the dependency:
 
 ```gradle
-implementation group: 'io.bitizens', name: 'jotenberg', version: '3.1.0'
+implementation group: 'io.bitizens', name: 'jotenberg', version: '3.2.0'
 ```
 
 **Note:** You'll need to authenticate with GitHub Packages. Create a personal access token with `read:packages`
