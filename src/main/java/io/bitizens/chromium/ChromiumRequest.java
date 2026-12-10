@@ -112,6 +112,15 @@ public abstract class ChromiumRequest<T extends ChromiumRequest<T>> extends Deli
         return set("failOnResourceLoadingFailed", fail);
     }
 
+    /**
+     * @param domains Domains, subdomains included, whose failed loads the {@link #failOnResourceLoadingFailed} check
+     *                leaves out. A failure of the page itself always counts. Needs Gotenberg 9.13 or later.
+     * @return This request.
+     */
+    public T ignoreResourceLoadingFailedDomains(String... domains) {
+        return set("ignoreResourceLoadingFailedDomains", new JSONArray(Arrays.asList(domains)));
+    }
+
     /** @param fail Answers 409 when the page throws a JavaScript exception. @return This request. */
     public T failOnConsoleExceptions(boolean fail) {
         return set("failOnConsoleExceptions", fail);

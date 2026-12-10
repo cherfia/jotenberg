@@ -235,7 +235,7 @@ GotenbergResult report = client.chromium().convert(UrlConversion.of("https://exa
 | `nativeBookmarks`, `nativeTaggedPdf`                                     | Bookmarks from the headings, and a tagged PDF                               |
 | `waitDelay`, `waitForSelector`, `waitForExpression`, `waitForWindowStatus` | When to print                                                             |
 | `emulatedMediaType`, `emulatedMediaFeature`, `userAgent`, `extraHttpHeader`, `cookie` | What the page sees                                             |
-| `failOnHttpStatusCodes`, `failOnResourceHttpStatusCodes`, `ignoreResourceHttpStatusDomains`, `failOnResourceLoadingFailed`, `failOnConsoleExceptions`, `failOnConsoleMessageTypes` | Answer 409 instead of printing a broken page |
+| `failOnHttpStatusCodes`, `failOnResourceHttpStatusCodes`, `ignoreResourceHttpStatusDomains`, `failOnResourceLoadingFailed`, `ignoreResourceLoadingFailedDomains` (Gotenberg 9.13+), `failOnConsoleExceptions`, `failOnConsoleMessageTypes` | Answer 409 instead of printing a broken page |
 | `skipNetworkIdleEvent`, `skipNetworkAlmostIdleEvent`                     | `false` waits for the network to settle                                     |
 | `stages`                                                                 | Post-processing on the printed PDF: see [Stages](#stages)                   |
 

@@ -108,6 +108,7 @@ class ChromiumClientSpecification extends Specification {
                 .failOnResourceHttpStatusCodes(404)
                 .ignoreResourceHttpStatusDomains('sentry-cdn.com')
                 .failOnResourceLoadingFailed(true)
+                .ignoreResourceLoadingFailedDomains('sentry.io')
                 .failOnConsoleExceptions(true)
                 .failOnConsoleMessageTypes(ConsoleMessageType.ERROR, ConsoleMessageType.WARNING)
                 .skipNetworkIdleEvent(false)
@@ -140,6 +141,7 @@ class ChromiumClientSpecification extends Specification {
         new JSONArray(fields.failOnResourceHttpStatusCodes).toList() == [404]
         new JSONArray(fields.ignoreResourceHttpStatusDomains).toList() == ['sentry-cdn.com']
         fields.failOnResourceLoadingFailed == 'true'
+        new JSONArray(fields.ignoreResourceLoadingFailedDomains).toList() == ['sentry.io']
         fields.failOnConsoleExceptions == 'true'
         new JSONArray(fields.failOnConsoleMessageTypes).toList() == ['error', 'warning']
         fields.skipNetworkIdleEvent == 'false'
